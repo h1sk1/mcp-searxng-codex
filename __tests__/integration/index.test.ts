@@ -7,6 +7,7 @@
  */
 
 import { strict as assert } from 'node:assert';
+import { spawn } from 'node:child_process';
 import { 
   packageVersion, 
   isWebUrlReadArgs,
@@ -200,6 +201,88 @@ async function runTests() {
     const server2 = createMcpServer();
     assert.notEqual(server1, server2, 'factory should return distinct objects');
     assert.notEqual(server1.server, server2.server, 'underlying servers should differ');
+  }, results);
+
+  await testFunction('STDIO transport emits initialize response before any server notifications', async () => {
+    const child = spawn(process.execPath, ['--import', 'tsx', 'src/index.ts'], {
+      cwd: process.cwd(),
+      env: {
+        ...process.env,
+        SEARXNG_URL: 'http://127.0.0.1:8080',
+        NODE_NO_WARNINGS: '1',
+      },
+      stdio: ['pipe', 'pipe', 'pipe'],
+    });
+
+    const protocolMessages: unknown[] = [];
+    let stdoutBuffer = '';
+    let stderrBuffer = '';
+    let settled = false;
+
+    try {
+      await new Promise<void>((resolve, reject) => {
+        const timeout = setTimeout(() => {
+          reject(new Error(`Timed out waiting for initialize response. stderr: ${stderrBuffer}`));
+        }, 5000);
+
+        child.stdout.on('data', (chunk: Buffer) => {
+          stdoutBuffer += chunk.toString('utf8');
+          const lines = stdoutBuffer.split('\n');
+          stdoutBuffer = lines.pop() ?? '';
+
+          for (const line of lines) {
+            const trimmed = line.trim();
+            if (!trimmed) continue;
+
+            const message = JSON.parse(trimmed);
+            protocolMessages.push(message);
+
+            if (message.id === 1) {
+              clearTimeout(timeout);
+              settled = true;
+              resolve();
+            }
+          }
+        });
+
+        child.stderr.on('data', (chunk: Buffer) => {
+          stderrBuffer += chunk.toString('utf8');
+        });
+
+        child.once('error', (error) => {
+          clearTimeout(timeout);
+          reject(error);
+        });
+
+        child.once('exit', (code, signal) => {
+          if (!settled) {
+            clearTimeout(timeout);
+            reject(new Error(`STDIO server exited before initialize response: code=${code} signal=${signal} stderr=${stderrBuffer}`));
+          }
+        });
+
+        child.stdin.write(`${JSON.stringify({
+          jsonrpc: '2.0',
+          id: 1,
+          method: 'initialize',
+          params: {
+            protocolVersion: '2024-11-05',
+            capabilities: {},
+            clientInfo: { name: 'stdio-handshake-test', version: '0.0.0' },
+          },
+        })}\n`);
+      });
+    } finally {
+      child.stdin.end();
+      child.kill('SIGTERM');
+    }
+
+    assert.ok(protocolMessages.length > 0, 'Expected at least one protocol message');
+    assert.equal(
+      (protocolMessages[0] as { id?: number }).id,
+      1,
+      `Expected initialize response first, got ${JSON.stringify(protocolMessages[0])}`
+    );
   }, results);
 
   printTestSummary(results, 'Main Server Integration');

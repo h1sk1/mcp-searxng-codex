@@ -13,7 +13,7 @@ import {
 
 // Import modularized functionality
 import { WEB_SEARCH_TOOL, READ_URL_TOOL, isSearXNGWebSearchArgs } from "./types.js";
-import { logMessage, setLogLevel, getCurrentLogLevel } from "./logging.js";
+import { logMessage, setLogLevel } from "./logging.js";
 import { performWebSearch } from "./search.js";
 import { fetchAndConvertToMarkdown } from "./url-reader.js";
 import { createConfigResource, createHelpResource } from "./resources.js";
@@ -21,9 +21,10 @@ import { createHttpServer } from "./http-server.js";
 
 // Use a static version string that will be updated by the version script
 const packageVersion = "1.0.3";
+const serverName = "h1sk1/mcp-searxng-codex";
 
 // Export the version for use in other modules
-export { packageVersion };
+export { packageVersion, serverName };
 
 // Type guard for URL reading args
 export function isWebUrlReadArgs(args: unknown): args is {
@@ -76,7 +77,7 @@ export function isWebUrlReadArgs(args: unknown): args is {
 export function createMcpServer(): McpServer {
   const mcpServer = new McpServer(
     {
-      name: "ihor-sokoliuk/mcp-searxng",
+      name: serverName,
       version: packageVersion,
     },
     {
@@ -282,12 +283,6 @@ async function main() {
     
     const transport = new StdioServerTransport();
     await mcpServer.connect(transport);
-    
-    // Log after connection is established
-    logMessage(mcpServer, "info", `MCP SearXNG Server v${packageVersion} connected via STDIO`);
-    logMessage(mcpServer, "info", `Log level: ${getCurrentLogLevel()}`);
-    logMessage(mcpServer, "info", `Environment: ${process.env.NODE_ENV || 'development'}`);
-    logMessage(mcpServer, "info", `SearXNG URL: ${process.env.SEARXNG_URL || 'not configured'}`);
   }
 }
 

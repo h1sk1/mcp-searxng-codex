@@ -1,15 +1,15 @@
 {
-    "name": "mcp-searxng",
+    "name": "mcp-searxng-codex",
     "version": "1.0.3",
-    "mcpName": "io.github.ihor-sokoliuk/mcp-searxng",
+    "mcpName": "io.github.h1sk1/mcp-searxng-codex",
     "description": "MCP server for SearXNG integration",
     "license": "MIT",
-    "author": "Ihor Sokoliuk (https://github.com/ihor-sokoliuk)",
-    "homepage": "https://github.com/ihor-sokoliuk/mcp-searxng",
-    "bugs": "https://github.com/ihor-sokoliuk/mcp-searxng/issues",
+    "author": "h1sk1",
+    "homepage": "https://github.com/h1sk1/mcp-searxng-codex",
+    "bugs": "https://github.com/h1sk1/mcp-searxng-codex/issues",
     "repository": {
         "type": "git",
-        "url": "https://github.com/ihor-sokoliuk/mcp-searxng"
+        "url": "https://github.com/h1sk1/mcp-searxng-codex"
     },
     "keywords": [
         "mcp",
@@ -18,6 +18,7 @@
         "search",
         "web-search",
         "claude",
+        "codex",
         "ai",
         "pagination",
         "smithery",
@@ -25,6 +26,7 @@
     ],
     "type": "module",
     "bin": {
+        "mcp-searxng-codex": "dist/index.js",
         "mcp-searxng": "dist/index.js"
     },
     "main": "dist/index.js",
@@ -40,6 +42,7 @@
         "test": "cross-env SEARXNG_URL=https://test-searx.example.com tsx __tests__/run-all.ts",
         "test:coverage": "cross-env SEARXNG_URL=https://test-searx.example.com c8 --reporter=text tsx __tests__/run-all.ts",
         "bootstrap": "npm install && npm run build",
+        "prepare": "npm run build",
         "inspector": "DANGEROUSLY_OMIT_AUTH=true npx @modelcontextprotocol/inspector node dist/index.js",
         "lint": "eslint src __tests__",
         "postversion": "TAG=$(node scripts/update-version.js | tail -1) && git add src/index.ts .mcp/server.json && git commit --amend --no-edit && git tag -f $TAG"
@@ -52,6 +55,10 @@
         "express": "^5.2.1",
         "node-html-markdown": "^2.0.0",
         "undici": "^7.24.0"
+    },
+    "overrides": {
+        "@hono/node-server": "^1.19.14",
+        "hono": "^4.12.16"
     },
     "devDependencies": {
         "@types/node": "^22.17.2",
