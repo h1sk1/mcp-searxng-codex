@@ -10,6 +10,7 @@ import { strict as assert } from 'node:assert';
 import request from 'supertest';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { createHttpServer } from '../../src/http-server.js';
+import { serverName } from '../../src/index.js';
 import { testFunction, createTestResults, printTestSummary } from '../helpers/test-utils.js';
 import { EnvManager } from '../helpers/env-utils.js';
 
@@ -34,7 +35,7 @@ async function runTests() {
     assert.equal(res.body.status, 'healthy');
     assert.equal(res.body.transport, 'http');
     assert.ok(typeof res.body.version === 'string');
-    assert.equal(res.body.server, 'ihor-sokoliuk/mcp-searxng');
+    assert.equal(res.body.server, serverName);
   }, results);
 
   await testFunction('GET /health includes CORS headers', async () => {

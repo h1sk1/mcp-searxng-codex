@@ -5,7 +5,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { isInitializeRequest } from "@modelcontextprotocol/sdk/types.js";
 import { logMessage } from "./logging.js";
-import { packageVersion } from "./index.js";
+import { packageVersion, serverName } from "./index.js";
 import {
   getHttpSecurityConfig,
   isOriginAllowed,
@@ -202,7 +202,7 @@ export async function createHttpServer(
   app.get('/health', (_req, res) => {
     res.json({ 
       status: 'healthy',
-      server: 'ihor-sokoliuk/mcp-searxng',
+      server: serverName,
       version: packageVersion,
       transport: 'http'
     });

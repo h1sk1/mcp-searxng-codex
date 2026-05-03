@@ -1,23 +1,30 @@
-# SearXNG MCP Server
+# SearXNG MCP Server for Codex
 
 An [MCP server](https://modelcontextprotocol.io/introduction) that integrates the [SearXNG](https://docs.searxng.org) API, giving AI assistants web search capabilities.
 
-[![https://nodei.co/npm/mcp-searxng.png?downloads=true&downloadRank=true&stars=true](https://nodei.co/npm/mcp-searxng.png?downloads=true&downloadRank=true&stars=true)](https://www.npmjs.com/package/mcp-searxng)
-
-[![https://badgen.net/docker/pulls/isokoliuk/mcp-searxng](https://badgen.net/docker/pulls/isokoliuk/mcp-searxng)](https://hub.docker.com/r/isokoliuk/mcp-searxng)
-
-<a href="https://glama.ai/mcp/servers/0j7jjyt7m9"><img width="380" height="200" src="https://glama.ai/mcp/servers/0j7jjyt7m9/badge" alt="SearXNG Server MCP server" /></a>
+This fork keeps STDIO startup quiet so strict MCP clients such as Codex receive the `initialize` response before any server notifications.
 
 ## Quick Start
 
-Add to your MCP client configuration (e.g. `claude_desktop_config.json`):
+Add to your Codex `config.toml`:
+
+```toml
+[mcp_servers.searxng]
+command = "npx"
+args = ["-y", "github:h1sk1/mcp-searxng-codex"]
+
+[mcp_servers.searxng.env]
+SEARXNG_URL = "http://127.0.0.1:8080"
+```
+
+For JSON-based MCP client configuration:
 
 ```json
 {
   "mcpServers": {
     "searxng": {
       "command": "npx",
-      "args": ["-y", "mcp-searxng"],
+      "args": ["-y", "github:h1sk1/mcp-searxng-codex"],
       "env": {
         "SEARXNG_URL": "YOUR_SEARXNG_INSTANCE_URL"
       }
@@ -40,7 +47,7 @@ Replace `YOUR_SEARXNG_INSTANCE_URL` with the URL of your SearXNG instance (e.g. 
 
 ## How It Works
 
-`mcp-searxng` is a standalone MCP server — a separate Node.js process that your AI assistant connects to for web search. It queries any SearXNG instance via its HTTP JSON API.
+`mcp-searxng-codex` is a standalone MCP server — a separate Node.js process that your AI assistant connects to for web search. It queries any SearXNG instance via its HTTP JSON API.
 
 > **Not a SearXNG plugin:** This project cannot be installed as a native SearXNG plugin. Point it at any existing SearXNG instance by setting `SEARXNG_URL`.
 
@@ -48,7 +55,7 @@ Replace `YOUR_SEARXNG_INSTANCE_URL` with the URL of your SearXNG instance (e.g. 
 AI Assistant (e.g. Claude)
         │  MCP protocol
         ▼
-  mcp-searxng  (this project — Node.js process)
+  mcp-searxng-codex  (this project — Node.js process)
         │  HTTP JSON API  (SEARXNG_URL)
         ▼
   SearXNG instance
@@ -81,14 +88,14 @@ AI Assistant (e.g. Claude)
 <summary>NPM (global install)</summary>
 
 ```bash
-npm install -g mcp-searxng
+npm install -g mcp-searxng-codex
 ```
 
 ```json
 {
   "mcpServers": {
     "searxng": {
-      "command": "mcp-searxng",
+      "command": "mcp-searxng-codex",
       "env": {
         "SEARXNG_URL": "YOUR_SEARXNG_INSTANCE_URL"
       }
@@ -102,10 +109,10 @@ npm install -g mcp-searxng
 <details>
 <summary>Docker</summary>
 
-**Pre-built image:**
+Build the fork locally:
 
 ```bash
-docker pull isokoliuk/mcp-searxng:latest
+docker build -t mcp-searxng-codex:latest -f Dockerfile .
 ```
 
 ```json
@@ -116,7 +123,7 @@ docker pull isokoliuk/mcp-searxng:latest
       "args": [
         "run", "-i", "--rm",
         "-e", "SEARXNG_URL",
-        "isokoliuk/mcp-searxng:latest"
+        "mcp-searxng-codex:latest"
       ],
       "env": {
         "SEARXNG_URL": "YOUR_SEARXNG_INSTANCE_URL"
@@ -128,14 +135,6 @@ docker pull isokoliuk/mcp-searxng:latest
 
 To pass additional env vars, add `-e VAR_NAME` to `args` and the variable to `env`.
 
-**Build locally:**
-
-```bash
-docker build -t mcp-searxng:latest -f Dockerfile .
-```
-
-Use the same config above, replacing `isokoliuk/mcp-searxng:latest` with `mcp-searxng:latest`.
-
 </details>
 
 <details>
@@ -145,8 +144,8 @@ Use the same config above, replacing `isokoliuk/mcp-searxng:latest` with `mcp-se
 
 ```yaml
 services:
-  mcp-searxng:
-    image: isokoliuk/mcp-searxng:latest
+  mcp-searxng-codex:
+    image: mcp-searxng-codex:latest
     stdin_open: true
     environment:
       - SEARXNG_URL=YOUR_SEARXNG_INSTANCE_URL
@@ -160,7 +159,7 @@ MCP client config:
   "mcpServers": {
     "searxng": {
       "command": "docker-compose",
-      "args": ["run", "--rm", "mcp-searxng"]
+      "args": ["run", "--rm", "mcp-searxng-codex"]
     }
   }
 }
@@ -177,7 +176,7 @@ By default the server uses STDIO. Set `MCP_HTTP_PORT` to enable HTTP mode:
 {
   "mcpServers": {
     "searxng-http": {
-      "command": "mcp-searxng",
+      "command": "mcp-searxng-codex",
       "env": {
         "SEARXNG_URL": "YOUR_SEARXNG_INSTANCE_URL",
         "MCP_HTTP_PORT": "3000"
@@ -192,7 +191,7 @@ By default the server uses STDIO. Set `MCP_HTTP_PORT` to enable HTTP mode:
 **Test it:**
 
 ```bash
-MCP_HTTP_PORT=3000 SEARXNG_URL=http://localhost:8080 mcp-searxng
+MCP_HTTP_PORT=3000 SEARXNG_URL=http://localhost:8080 mcp-searxng-codex
 curl http://localhost:3000/health
 ```
 
