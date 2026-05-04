@@ -1,0 +1,128 @@
+import { createProxyAgent, createDefaultAgent, ProxyType } from "./proxy.js";
+import { logMessage } from "./logging.js";
+import { MCPSearXNGError, validateEnvironment, createNetworkError, createServerError, createJSONError, createDataError, createNoResultsMessage } from "./error-handler.js";
+export async function performWebSearch(mcpServer, query, pageno = 1, time_range, language = "all", safesearch) {
+    const startTime = Date.now();
+    // Build detailed log message with all parameters
+    const searchParams = [
+        `page ${pageno}`,
+        `lang: ${language}`,
+        time_range ? `time: ${time_range}` : null,
+        safesearch ? `safesearch: ${safesearch}` : null
+    ].filter(Boolean).join(", ");
+    logMessage(mcpServer, "info", `Starting web search: "${query}" (${searchParams})`);
+    const validationError = validateEnvironment();
+    if (validationError) {
+        logMessage(mcpServer, "error", "Configuration invalid");
+        throw new MCPSearXNGError(validationError);
+    }
+    const searxngUrl = process.env.SEARXNG_URL;
+    const parsedUrl = new URL(searxngUrl.endsWith('/') ? searxngUrl : searxngUrl + '/');
+    const url = new URL('search', parsedUrl);
+    url.searchParams.set("q", query);
+    url.searchParams.set("format", "json");
+    url.searchParams.set("pageno", pageno.toString());
+    if (time_range !== undefined &&
+        ["day", "month", "year"].includes(time_range)) {
+        url.searchParams.set("time_range", time_range);
+    }
+    if (language && language !== "all") {
+        url.searchParams.set("language", language);
+    }
+    if (safesearch !== undefined && [0, 1, 2].includes(safesearch)) {
+        url.searchParams.set("safesearch", safesearch.toString());
+    }
+    // Prepare request options with headers
+    const requestOptions = {
+        method: "GET"
+    };
+    // Add proxy or default dispatcher (includes system CA certs for TLS)
+    const proxyAgent = createProxyAgent(url.toString(), ProxyType.SEARCH);
+    const dispatcher = proxyAgent ?? createDefaultAgent();
+    if (dispatcher) {
+        requestOptions.dispatcher = dispatcher;
+    }
+    // Add basic authentication if credentials are provided
+    const username = process.env.AUTH_USERNAME;
+    const password = process.env.AUTH_PASSWORD;
+    if (username && password) {
+        const base64Auth = Buffer.from(`${username}:${password}`).toString('base64');
+        requestOptions.headers = {
+            ...requestOptions.headers,
+            'Authorization': `Basic ${base64Auth}`
+        };
+    }
+    // Add User-Agent header if configured
+    const userAgent = process.env.USER_AGENT;
+    if (userAgent) {
+        requestOptions.headers = {
+            ...requestOptions.headers,
+            'User-Agent': userAgent
+        };
+    }
+    // Fetch with enhanced error handling
+    let response;
+    try {
+        logMessage(mcpServer, "info", `Making request to: ${url.toString()}`);
+        response = await fetch(url.toString(), requestOptions);
+    }
+    catch (error) {
+        logMessage(mcpServer, "error", `Network error during search request: ${error.message}`, { query, url: url.toString() });
+        const context = {
+            url: url.toString(),
+            searxngUrl,
+            proxyAgent: !!dispatcher,
+            username
+        };
+        throw createNetworkError(error, context);
+    }
+    if (!response.ok) {
+        let responseBody;
+        try {
+            responseBody = await response.text();
+        }
+        catch {
+            responseBody = '[Could not read response body]';
+        }
+        const context = {
+            url: url.toString(),
+            searxngUrl
+        };
+        throw createServerError(response.status, response.statusText, responseBody, context);
+    }
+    // Parse JSON response
+    let data;
+    try {
+        data = (await response.json());
+    }
+    catch (error) {
+        let responseText;
+        try {
+            responseText = await response.text();
+        }
+        catch {
+            responseText = '[Could not read response text]';
+        }
+        const context = { url: url.toString() };
+        throw createJSONError(responseText, context);
+    }
+    if (!data.results) {
+        const context = { url: url.toString(), query };
+        throw createDataError(data, context);
+    }
+    const results = data.results.map((result) => ({
+        title: result.title || "",
+        content: result.content || "",
+        url: result.url || "",
+        score: result.score || 0,
+    }));
+    if (results.length === 0) {
+        logMessage(mcpServer, "info", `No results found for query: "${query}"`);
+        return createNoResultsMessage(query);
+    }
+    const duration = Date.now() - startTime;
+    logMessage(mcpServer, "info", `Search completed: "${query}" (${searchParams}) - ${results.length} results in ${duration}ms`);
+    return results
+        .map((r) => `Title: ${r.title}\nDescription: ${r.content}\nURL: ${r.url}\nRelevance Score: ${r.score.toFixed(3)}`)
+        .join("\n\n");
+}

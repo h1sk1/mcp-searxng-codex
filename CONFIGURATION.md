@@ -63,12 +63,14 @@ Opt-in security layer for when you expose the HTTP transport on a network. Defau
 
 Complete MCP client configuration with every variable. Mix and match as needed — all optional variables can be used independently or together.
 
+For strict stdio clients such as Codex, `npx github:...` is supported by the committed prebuilt output. A global install with a direct binary command is still the lowest-latency option.
+
 ```json
 {
   "mcpServers": {
     "searxng": {
       "command": "npx",
-      "args": ["-y", "github:h1sk1/mcp-searxng-codex"],
+      "args": ["-y", "--prefer-offline", "github:h1sk1/mcp-searxng-codex"],
       "env": {
         "SEARXNG_URL": "YOUR_SEARXNG_INSTANCE_URL",
         "AUTH_USERNAME": "your_username",

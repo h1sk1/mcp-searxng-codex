@@ -6,15 +6,23 @@ This fork keeps STDIO startup quiet so strict MCP clients such as Codex receive 
 
 ## Quick Start
 
+For Codex stdio transport, the simplest no-install option is to let `npx` fetch the GitHub package into npm's cache and launch it.
+
 Add to your Codex `config.toml`:
 
 ```toml
 [mcp_servers.searxng]
 command = "npx"
-args = ["-y", "github:h1sk1/mcp-searxng-codex"]
+args = ["-y", "--prefer-offline", "github:h1sk1/mcp-searxng-codex"]
 
 [mcp_servers.searxng.env]
 SEARXNG_URL = "http://127.0.0.1:8080"
+```
+
+The package includes prebuilt `dist` files and does not run a TypeScript build during GitHub `npx` startup. If you want the most deterministic startup, install it once and launch the binary directly:
+
+```bash
+npm install -g github:h1sk1/mcp-searxng-codex
 ```
 
 For JSON-based MCP client configuration:
@@ -24,7 +32,7 @@ For JSON-based MCP client configuration:
   "mcpServers": {
     "searxng": {
       "command": "npx",
-      "args": ["-y", "github:h1sk1/mcp-searxng-codex"],
+      "args": ["-y", "--prefer-offline", "github:h1sk1/mcp-searxng-codex"],
       "env": {
         "SEARXNG_URL": "YOUR_SEARXNG_INSTANCE_URL"
       }
@@ -85,10 +93,29 @@ AI Assistant (e.g. Claude)
 ## Installation
 
 <details>
-<summary>NPM (global install)</summary>
+<summary>GitHub npx (no manual install)</summary>
+
+```json
+{
+  "mcpServers": {
+    "searxng": {
+      "command": "npx",
+      "args": ["-y", "--prefer-offline", "github:h1sk1/mcp-searxng-codex"],
+      "env": {
+        "SEARXNG_URL": "YOUR_SEARXNG_INSTANCE_URL"
+      }
+    }
+  }
+}
+```
+
+</details>
+
+<details>
+<summary>GitHub global install</summary>
 
 ```bash
-npm install -g mcp-searxng-codex
+npm install -g github:h1sk1/mcp-searxng-codex
 ```
 
 ```json
